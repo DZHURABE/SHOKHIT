@@ -604,6 +604,9 @@ body{font-size:15px}
 .skq{display:flex;align-items:center;gap:6px}
 .skq button{width:38px;height:38px;border-radius:12px;background:var(--card2);font-size:20px;font-weight:700;color:var(--ink)}
 .skq b{min-width:30px;text-align:center;font:600 18px "Unbounded","Golos Text",sans-serif}
+.acl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acl button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14.5px;font-weight:600}
+.acl button:active{background:var(--acc-soft)}
 .mdp{background:var(--card);border-radius:18px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--acc)}
 .mdp>b{font-size:15px}
 .mds{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px}
@@ -2531,6 +2534,72 @@ async function exportCsv(){
   try{ await dl.save({filename:fn, data:"\uFEFF"+L.join("\r\n")}); toast(t("reportSaved")); }
   catch(err){ if(err && err.code!=="declined") toast(t("reportNA")); }
 }
+
+/* ===== autocomplete (Таъмир + Ҳисоби хона) ===== */
+const AC_MODELS = (()=>{ const L = [];
+  const add = (pre, arr) => arr.forEach(x=>L.push(pre+x));
+  add("iPhone ", ["5s","SE","SE 2020","SE 2022","6","6s","6 Plus","6s Plus","7","7 Plus","8","8 Plus","X","XR","XS","XS Max","11","11 Pro","11 Pro Max","12 mini","12","12 Pro","12 Pro Max","13 mini","13","13 Pro","13 Pro Max","14","14 Plus","14 Pro","14 Pro Max","15","15 Plus","15 Pro","15 Pro Max","16","16e","16 Plus","16 Pro","16 Pro Max","17","17 Air","17 Pro","17 Pro Max"]);
+  add("Samsung ", ["A01","A02","A02s","A03","A03s","A03 Core","A04","A04s","A04e","A05","A05s","A06","A07","A10","A10s","A11","A12","A13","A14","A15","A16","A17","A20","A20s","A21","A21s","A22","A23","A24","A25","A26","A30","A30s","A31","A32","A33","A34","A35","A36","A50","A50s","A51","A52","A53","A54","A55","A56","A70","A71","A72","A73","M11","M12","M13","M14","M15","M21","M31","M32","M33","M34","M51","M52","S8","S8+","S9","S9+","S10","S10e","S10+","S20","S20+","S20 FE","S20 Ultra","S21","S21+","S21 FE","S21 Ultra","S22","S22+","S22 Ultra","S23","S23+","S23 FE","S23 Ultra","S24","S24+","S24 FE","S24 Ultra","S25","S25+","S25 Ultra","Note 8","Note 9","Note 10","Note 10+","Note 20","Note 20 Ultra","Z Flip 3","Z Flip 4","Z Flip 5","Z Fold 3","Z Fold 4","Z Fold 5","J2 Prime","J5","J7"]);
+  add("Redmi ", ["4A","4X","5","5A","5 Plus","6","6A","7","7A","8","8A","9","9A","9C","9T","10","10A","10C","12","12C","13","13C","14C","15C","A1","A1+","A2","A2+","A3","A3x","A5","Note 4","Note 5","Note 6 Pro","Note 7","Note 8","Note 8 Pro","Note 8T","Note 9","Note 9S","Note 9 Pro","Note 10","Note 10S","Note 10 Pro","Note 11","Note 11S","Note 11 Pro","Note 12","Note 12S","Note 12 Pro","Note 13","Note 13 Pro","Note 13 Pro+","Note 14","Note 14 Pro","Note 14 Pro+","Note 15","Note 15 Pro"]);
+  add("Poco ", ["C3","C31","C40","C51","C55","C61","C65","C75","M3","M3 Pro","M4 Pro","M5","M5s","M6","M6 Pro","X3","X3 NFC","X3 Pro","X4 Pro","X5","X5 Pro","X6","X6 Pro","X7","X7 Pro","F3","F4","F5","F6"]);
+  add("Xiaomi ", ["Mi 8","Mi 9","Mi 10","Mi 11","11 Lite","11T","11T Pro","12","12T","13","13T","14","14T","15","Mi A2","Mi A3"]);
+  add("Honor ", ["7A","8A","9A","9X","10","10i","10 Lite","20","50","70","90","X5","X6","X6a","X7","X7a","X7b","X8","X8a","X8b","X9","X9a","X9b","X9c","Magic 5 Lite","Magic 6 Lite","200"]);
+  add("Huawei ", ["Y5","Y6","Y6p","Y7","Y8p","Y9","Y9s","P20","P20 Lite","P30","P30 Lite","P40 Lite","Nova 3","Nova 5T","Nova 7i","Nova 9","Nova 10","Nova 11","Nova Y70","Nova Y90"]);
+  add("Tecno ", ["Spark 6","Spark 7","Spark 8","Spark 8C","Spark 9","Spark 10","Spark 10C","Spark 20","Spark 20C","Spark 30","Spark 30C","Spark Go","Camon 17","Camon 18","Camon 19","Camon 20","Camon 30","Pova 2","Pova 4","Pova 5","Pova 6","Pop 7","Pop 8"]);
+  add("Infinix ", ["Hot 10","Hot 11","Hot 12","Hot 20","Hot 30","Hot 30i","Hot 40","Hot 40i","Hot 50","Smart 6","Smart 7","Smart 8","Smart 9","Note 10","Note 11","Note 12","Note 30","Note 40","Note 50","Zero 30"]);
+  add("Realme ", ["C11","C15","C21","C25","C30","C31","C33","C35","C51","C53","C55","C61","C63","C65","C67","C75","8","9","10","11","12","13","Note 50"]);
+  add("Oppo ", ["A5s","A15","A16","A17","A18","A38","A54","A57","A58","A78","A98","Reno 7","Reno 8","Reno 10","Reno 11","Reno 12"]);
+  add("Vivo ", ["Y11","Y12","Y15","Y16","Y17","Y20","Y21","Y22","Y27","Y35","Y36","V21","V23","V25","V27","V29","V30"]);
+  add("Nokia ", ["105","106","110","C21","G21"]);
+  return L; })();
+const AC_PARTS = ["Экран","Дисплей","Тачскрин","Шиша","Стекло","Батарея","Аккумулятор","Разъём зарядки","Гнездо зарядки","Шлейф","Динамик","Микрофон","Камера","Камера задняя","Камера фронтальная","Крышка","Задняя крышка","Корпус","Рамка","Кнопка","Плата","Контроллер","Face ID","Вибромотор","Сим-лоток","Чехол","Зарядник","Кабель","Наушники","Плёнка","Перепрошивка","Чистка"];
+const AC_ISSUES = ["Экран шикаст","Экран разбит","Шиша шикаст","Зарядка намегирад","Не заряжается","Батарея тез тамом мешавад","Быстро разряжается","Овоз нест","Нет звука","Микрофон кор намекунад","Камера кор намекунад","Об даромад","Упал в воду","Ҳалок мешавад","Не включается","Перепрошивка","Пароль фаромӯш","Забыл пароль"];
+function acNorm(x){ return String(x||"").toLowerCase().replace(/[\s\-_.]/g,""); }
+function acUniq(arr){ const seen = new Set(), out = []; for(const x of arr){ const v = String(x||"").trim(); const k = v.toLowerCase(); if(v && !seen.has(k)){ seen.add(k); out.push(v); } } return out; }
+function acSource(kind){
+  const prev = (list, f) => [...list].sort((a,b)=>(b.at||0)-(a.at||0)).map(x=>x[f]);
+  if(kind==="model") return acUniq([...prev(S.jobs,"model"), ...prev(S.parts,"model"), ...AC_MODELS]);
+  if(kind==="part") return acUniq([...prev(S.parts,"part"), ...AC_PARTS]);
+  if(kind==="sup") return acUniq([...prev(S.parts,"sup"), ...S.suppliers.map(x=>x.name)]);
+  if(kind==="issue") return acUniq([...prev(S.jobs,"issue"), ...AC_ISSUES]);
+  if(kind==="client") return acUniq([...prev(S.jobs,"client"), ...prev(S.parts,"client"), ...S.customers.map(c=>c.name)]);
+  if(kind==="hbin") return acUniq([...prev(S.home.filter(h=>h.k==="in"),"cat"), ...AC_PARTS.slice(0,14)]);
+  if(kind==="hbout") return acUniq(prev(S.home.filter(h=>h.k==="out"),"cat"));
+  if(kind==="stock") return acUniq([...S.stock.map(x=>x.name), ...prev(S.parts,"part").map(String)]);
+  return [];
+}
+function acPhoneFor(name){ const n = String(name||"").trim().toLowerCase(); if(!n) return "";
+  const j = [...S.jobs, ...S.parts].filter(x=>String(x.client||"").trim().toLowerCase()===n && (x.cphone)).sort((a,b)=>(b.at||0)-(a.at||0))[0]; if(j) return j.cphone;
+  const c = S.customers.find(c=>String(c.name||"").trim().toLowerCase()===n && c.phone); return c ? c.phone : ""; }
+function acMatches(kind, q){
+  const nq = acNorm(q); if(!nq) return kind==="hbout"||kind==="hbin"||kind==="sup" ? acSource(kind).slice(0,8) : [];
+  let src = acSource(kind);
+  if(kind==="stock"){ // «экран redmi a3» → қисм + модел
+    const words = String(q).trim().split(/\s+/); const p0 = words[0] ? AC_PARTS.find(p=>acNorm(p).startsWith(acNorm(words[0]))) : null;
+    if(p0 && words.length>1){ const mq = acNorm(words.slice(1).join(" "));
+      const msc = m => { const n = acNorm(m); return m.toLowerCase().split(/\s+/).some(w=>acNorm(w)===mq) ? -1 : n.startsWith(mq) ? 0 : m.toLowerCase().split(/\s+/).some(w=>acNorm(w).startsWith(mq)) ? 1 : n.includes(mq) ? 2 : 9; };
+      const mine = src.filter(x=>acNorm(x).includes(nq));
+      const gen = AC_MODELS.map((m,i)=>({m, s:msc(m), i})).filter(o=>o.s<9).sort((a,b)=>a.s-b.s||a.i-b.i).map(o=>p0+" "+o.m);
+      return acUniq([...mine, ...gen]).filter(x=>acNorm(x)!==nq).slice(0,8); }
+    else src = acUniq([...src, ...AC_PARTS]);
+  }
+  const sc = x => { const n = acNorm(x); if(n===nq) return -1; if(n.startsWith(nq)) return 0; if(String(x).toLowerCase().split(/\s+/).some(w=>acNorm(w)===nq)) return 0.5; if(String(x).toLowerCase().split(/\s+/).some(w=>acNorm(w).startsWith(nq))) return 1; if(n.includes(nq)) return 2; return 9; };
+  return src.map((x,i)=>({x, s:sc(x), i})).filter(o=>o.s<9 && o.s>=0).sort((a,b)=>a.s-b.s || a.i-b.i).slice(0,8).map(o=>o.x);
+}
+function acClose(){ document.querySelectorAll(".acl").forEach(e=>e.remove()); }
+function acShow(inp){
+  acClose(); const list = acMatches(inp.dataset.ac, inp.value); if(!list.length) return;
+  const box = document.createElement("div"); box.className = "acl";
+  box.innerHTML = list.map(x=>`<button type="button" data-acv="${esc(x)}">${esc(x)}</button>`).join("");
+  inp.insertAdjacentElement("afterend", box);
+  box.addEventListener("pointerdown", e=>e.preventDefault());
+  box.querySelectorAll("[data-acv]").forEach(b=>b.onclick=()=>{ inp.value = b.dataset.acv; acClose();
+    if(inp.dataset.acphone){ const ph = $(inp.dataset.acphone); const v = acPhoneFor(inp.value); if(ph && v && !ph.value.trim()) ph.value = v; }
+    inp.dispatchEvent(new Event("input", {bubbles:true})); acClose(); const f = inp.form; if(f){ const all = [...f.querySelectorAll("input:not([type=date]):not([type=hidden])")]; const nx = all[all.indexOf(inp)+1]; if(nx) setTimeout(()=>nx.focus(),30); } });
+}
+document.addEventListener("input", e => { const i = e.target; if(i && i.dataset && i.dataset.ac && e.isTrusted) acShow(i); });
+document.addEventListener("focusin", e => { const i = e.target; if(i && i.dataset && i.dataset.ac) acShow(i); else if(!(i && i.closest && i.closest(".acl"))) acClose(); });
+document.addEventListener("focusout", e => { const i = e.target; if(i && i.dataset && i.dataset.ac) setTimeout(()=>{ if(document.activeElement!==i) acClose(); }, 150); });
 let rpPer = "month", rpQ = "", rpSupF = null;
 let rpTab = "jobs", jbSt = "in", skQ = "";
 const p2_ = n => String(n).padStart(2,"0");
@@ -2591,9 +2660,9 @@ function jobSheet(id){
   const fld = (fid, lab, f, extra) => `<div class="field"><label for="${fid}">${lab}</label><input id="${fid}" value="${v(f)}" autocomplete="off" ${extra||""}></div>`;
   const st = ed ? (ed.status||"in") : "in";
   openSheet(`${shead(ed?t("jbEdit"):t("jbNew"))}<form id="f-jb">
-    <div class="two">${fld("jb-client", t("jbClient"), "client", 'maxlength="60"')}${fld("jb-phone", t("jbPhone"), "cphone", 'inputmode="tel" maxlength="20"')}</div>
-    ${fld("jb-model", t("jbModel"), "model", 'list="dl-jbm" maxlength="60"')}<datalist id="dl-jbm">${uniq("model").map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
-    ${fld("jb-issue", t("jbIssue"), "issue", 'maxlength="120"')}
+    <div class="two">${fld("jb-client", t("jbClient"), "client", 'data-ac="client" data-acphone="#jb-phone" maxlength="60"')}${fld("jb-phone", t("jbPhone"), "cphone", 'inputmode="tel" maxlength="20"')}</div>
+    ${fld("jb-model", t("jbModel"), "model", 'data-ac="model" maxlength="60"')}
+    ${fld("jb-issue", t("jbIssue"), "issue", 'data-ac="issue" maxlength="120"')}
     ${fld("jb-kit", t("jbKit"), "kit", 'maxlength="120"')}
     <div class="two">${fld("jb-price", t("jbPrice"), "price", 'inputmode="decimal" class="num"')}${fld("jb-adv", t("jbAdv"), "adv", 'inputmode="decimal" class="num"')}</div>
     <div class="two">${fld("jb-cost", t("jbCost"), "cost", 'inputmode="decimal" class="num"')}<div class="field"><label for="jb-warr">${t("jbWarr")}</label><input id="jb-warr" inputmode="numeric" class="num" value="${ed ? v("warr") : "30"}" autocomplete="off"></div></div>
@@ -2640,7 +2709,7 @@ function stockSheet(id){
   const v = f => ed && ed[f]!=null && ed[f]!=="" ? esc(String(ed[f]).replace(/^(\d+)\.(\d+)$/,"$1,$2")) : "";
   const fld = (fid, lab, f, extra, def) => `<div class="field"><label for="${fid}">${lab}</label><input id="${fid}" value="${ed?v(f):(def||"")}" autocomplete="off" ${extra||""}></div>`;
   openSheet(`${shead(ed?t("skEdit"):t("skNew"))}<form id="f-sk">
-    ${fld("sk-name", t("skName"), "name", 'maxlength="80"')}
+    ${fld("sk-name", t("skName"), "name", 'data-ac="stock" maxlength="80"')}
     <div class="two">${fld("sk-qty", t("skQty"), "qty", 'inputmode="numeric" class="num"', "1")}${fld("sk-min", t("skMin"), "min", 'inputmode="numeric" class="num"', "2")}</div>
     <div class="two">${fld("sk-buy", t("skBuy"), "buy", 'inputmode="decimal" class="num"')}${fld("sk-sell", t("skSell"), "sell", 'inputmode="decimal" class="num"')}</div>
     <button class="btn acc" type="submit" style="margin-top:18px">${t("save")}</button>
@@ -2712,13 +2781,13 @@ function rpSheet(id){
   const v = f => ed && ed[f]!=null && ed[f]!=="" ? esc(String(ed[f]).replace(/^(\d+)\.(\d+)$/,"$1,$2")) : "";
   const fld = (fid, lab, f, extra) => `<div class="field"><label for="${fid}">${lab}</label><input id="${fid}" value="${v(f)}" autocomplete="off" ${extra||""}></div>`;
   openSheet(`${shead(ed?t("rpEdit"):t("rpAdd"))}<form id="f-rp">
-    ${fld("rp-part", t("rpPart"), "part", 'list="dl-part" maxlength="60"')}${dlist("dl-part","part")}
-    ${fld("rp-model", t("rpModel"), "model", 'list="dl-model" maxlength="60"')}${dlist("dl-model","model")}
-    ${fld("rp-sup", t("rpSup"), "sup", 'list="dl-sup" maxlength="60"')}${dlist("dl-sup","sup")}
+    ${fld("rp-part", t("rpPart"), "part", 'data-ac="part" maxlength="60"')}
+    ${fld("rp-model", t("rpModel"), "model", 'data-ac="model" maxlength="60"')}
+    ${fld("rp-sup", t("rpSup"), "sup", 'data-ac="sup" maxlength="60"')}
     <div class="two">${fld("rp-cost", t("rpCost"), "cost", 'inputmode="decimal" class="num"')}${fld("rp-paid", t("rpPaid"), "paid", 'inputmode="decimal" class="num"')}</div>
     <p class="hint" style="margin:4px 2px 0">${t("rpPaidHint")}</p>
     ${fld("rp-price", t("rpPrice"), "price", 'inputmode="decimal" class="num"')}
-    <div class="two">${fld("rp-client", t("rpClient"), "client", 'maxlength="60"')}${fld("rp-cphone", t("rpCphone"), "cphone", 'inputmode="tel" maxlength="20"')}</div>
+    <div class="two">${fld("rp-client", t("rpClient"), "client", 'data-ac="client" data-acphone="#rp-cphone" maxlength="60"')}${fld("rp-cphone", t("rpCphone"), "cphone", 'inputmode="tel" maxlength="20"')}</div>
     <div class="two">${fld("rp-warr", t("rpWarr"), "warr", 'inputmode="numeric" class="num"')}<div class="field"><label for="rp-date">${t("date")}</label><input id="rp-date" type="date" value="${dIso}" max="${iso}"></div></div>
     ${fld("rp-imei", t("rpImei"), "imei", 'maxlength="40"')}
     ${fld("rp-note", t("note"), "n", 'maxlength="200"')}
@@ -2785,7 +2854,7 @@ function hbSheet(kind, editId){
   openSheet(`${shead(ed?t("hbEdit"):(inn?t("hbAddIn"):t("hbAddOut")))}<form id="f-hb">
     <div class="field"><label for="h-amt">${t("amount")}</label><div class="amtwrap"><input id="h-amt" class="money num" inputmode="decimal" placeholder="0" autocomplete="off" value="${ed?esc(String(ed.a).replace(".",",")):""}"><button type="button" class="calcbtn" data-calcfor="h-amt" aria-label="${t("calc")}">${I.calc}</button></div></div>
     <div class="field"><label>${t("hbPay")}</label><div class="catchips"><button type="button" class="chip" data-hbm="cash" aria-pressed="${pm==="cash"}">💵 ${t("hbCash")} · ${hbMoney("cash")}</button><button type="button" class="chip" data-hbm="card" aria-pressed="${pm==="card"}">💳 ${t("hbCard")} · ${hbMoney("card")}</button></div></div>
-    <div class="field"><label for="h-cat">${t("hbWhat")}</label><input id="h-cat" autocomplete="off" maxlength="60" placeholder="${esc(inn?t("hbWhatPhIn"):t("hbWhatPh"))}" value="${ed?esc(ed.cat||""):""}"></div>
+    <div class="field"><label for="h-cat">${t("hbWhat")}</label><input id="h-cat" data-ac="${inn?"hbin":"hbout"}" autocomplete="off" maxlength="60" placeholder="${esc(inn?t("hbWhatPhIn"):t("hbWhatPh"))}" value="${ed?esc(ed.cat||""):""}"></div>
     ${used.length?`<div class="field"><label>${t("hbUsed")}</label><div class="catchips">${used.map(c=>`<button type="button" class="chip" data-hbcat="${esc(c)}" aria-pressed="${!!(ed && (ed.cat||"")===c)}">${esc(c)}</button>`).join("")}</div></div>`:""}
     <div class="field"><label for="h-note">${t("note")}</label><input id="h-note" autocomplete="off" value="${ed?esc(ed.n||""):""}"></div>
     <div class="field"><label for="h-date">${t("date")}</label><input id="h-date" type="date" value="${dIso}" max="${iso}"></div>
