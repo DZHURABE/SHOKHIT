@@ -569,6 +569,17 @@ body{font-size:15px}
 .hbdh>span{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
 .hbdh .p{color:var(--plus)} .hbdh .m{color:var(--minus)} .hbdh .n{color:var(--ink);font-weight:600}
 [data-hbedit]{cursor:pointer}
+.hbday{display:grid;grid-template-columns:1fr auto 18px;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:13px 14px;margin:8px 0 0;color:inherit;box-shadow:var(--sh-1,none)}
+.hbday .hbdt{display:grid;gap:2px;min-width:0}
+.hbday .hbdt b{font-size:15px}
+.hbday .hbdt small{font-size:12px;color:var(--muted)}
+.hbday .hbds{display:grid;justify-items:end;gap:1px;font-size:12.5px}
+.hbday .hbds b{font:600 15px/1.2 "Unbounded","Golos Text",sans-serif}
+.hbday .p{color:var(--plus)} .hbday .m{color:var(--minus)}
+.hbday>svg{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.hbday.open>svg{transform:rotate(90deg)}
+.hbday.open{border-radius:18px 18px 6px 6px}
+.hbdl{padding:6px 0 4px 10px;border-left:3px solid var(--line);margin-left:12px}
 .hbper{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .hbper::-webkit-scrollbar{display:none}
 .hbper .chip{flex:none}
@@ -2363,7 +2374,8 @@ const SUBS = {
     const row = x => { const inn = isIn(x);
       return `<div class="hrow" data-hbedit="${esc(x.id)}" style="grid-template-columns:52px 1fr auto 30px"><span class="ic ${inn?"cash":"exp"}">${inn?I.down:I.up}</span><span style="min-width:0"><div class="nm">${esc(x.cat || (inn?t("hbIn"):t("hbOut")))}</div><div class="tm">${hm(x.at)}${x.n?" · "+esc(x.n):""}</div></span><span class="v num ${inn?"plus":"minus"}">${money(inn?x.a:-x.a,true)}</span><button class="x" data-hbdel="${esc(x.id)}" aria-label="${t("del")}">${I.x}</button></div>`; };
     const dayBlock = d => { const v = days[d], n = Math.round((v.i-v.o)*100)/100;
-      return `<div class="hbdh"><b>${esc(dayHeader(d+DAYMS/2))}</b><span><span class="p num">+${fmtN(v.i)}</span><span class="m num">−${fmtN(v.o)}</span><span class="n num">= ${money(n,true)}</span></span></div>${v.list.map(row).join("")}`; };
+      const open = hbOpen.has(d) || !!hbCatF;
+      return `<button class="hbday${open?" open":""}" data-hbday="${d}"><span class="hbdt"><b>${esc(dayHeader(d+DAYMS/2))}</b><small>${t("hbCnt").replace("{n}", v.list.length)}</small></span><span class="hbds">${v.i?`<span class="p num">+${fmtN(v.i)}</span>`:""}${v.o?`<span class="m num">−${fmtN(v.o)}</span>`:""}<b class="num ${n<0?"m":"p"}">${money(n,true)}</b></span>${I.chev}</button>${open?`<div class="hbdl">${v.list.map(row).join("")}</div>`:""}`; };
     const pc = (k, l) => `<button class="chip" data-hbper="${k}" aria-pressed="${hbPer===k}">${l}</button>`;
     const pickOn = hbPer.startsWith("day:");
     return { title:t("hb"), body:`
@@ -2445,9 +2457,10 @@ function hbSheet(kind, editId){
         try{ if(ed) await api.upd("home", ed.id, data); else await api.add("home", data); toast(t("hbSaved")); closeSheet(); renderSub(); }catch(_){ toast(t("failed")); } };
     }});
 }
-let hbPer = "month", hbCatF = null;
+let hbPer = "month", hbCatF = null; const hbOpen = new Set();
 function hbRerender(){ const b=$("#subl .body"); const st=b?b.scrollTop:0; if(document.activeElement) document.activeElement.blur(); renderSub(); const nb=$("#subl .body"); if(nb) nb.scrollTop=st; }
-document.addEventListener("click", e => { const p = e.target.closest("[data-hbper]"); if(p){ hbPer = p.dataset.hbper; hbCatF = null; hbRerender(); return; }
+document.addEventListener("click", e => { const dy = e.target.closest("[data-hbday]"); if(dy){ const k=+dy.dataset.hbday; if(hbOpen.has(k)) hbOpen.delete(k); else hbOpen.add(k); hbRerender(); return; }
+  const p = e.target.closest("[data-hbper]"); if(p){ hbPer = p.dataset.hbper; hbCatF = null; hbRerender(); return; }
   const c = e.target.closest("[data-hbcatf]"); if(c){ hbCatF = hbCatF===c.dataset.hbcatf ? null : c.dataset.hbcatf; hbRerender(); } });
 let rmShown = false;
 function maybeRemind(tries){
