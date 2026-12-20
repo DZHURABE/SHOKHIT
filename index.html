@@ -2462,14 +2462,15 @@ function hbRerender(){ const b=$("#subl .body"); const st=b?b.scrollTop:0; if(do
 document.addEventListener("click", e => { const dy = e.target.closest("[data-hbday]"); if(dy){ const k=+dy.dataset.hbday; if(hbOpen.has(k)) hbOpen.delete(k); else hbOpen.add(k); hbRerender(); return; }
   const p = e.target.closest("[data-hbper]"); if(p){ hbPer = p.dataset.hbper; hbCatF = null; hbRerender(); return; }
   const c = e.target.closest("[data-hbcatf]"); if(c){ hbCatF = hbCatF===c.dataset.hbcatf ? null : c.dataset.hbcatf; hbRerender(); } });
-let rmShown = false;
+let rmShown = 0, rmWaiting = false;
 function maybeRemind(tries){
-  tries = tries||0; if(rmShown || !me || isAdmin()) return;
+  tries = tries||0; if(!me || Date.now()-rmShown < 2*36e5) return; if(tries===0){ if(rmWaiting) return; rmWaiting = true; }
   const todayKey = new Date().toDateString(); if(LS.get("rmOff","")===todayKey) return;
   const debt = S.customers.map(c=>({c, b:bal(c.id), l:lastAt(c.id), od:isOverdue(c.id)})).filter(x=>x.b>0 && !x.c.sample);
   const busy = $("#layer .sheet") || $("#tourl").innerHTML || $("#payl").innerHTML || $("#lockl").innerHTML;
-  if(!debt.length || busy){ if(tries<12) setTimeout(()=>maybeRemind(tries+1), 1500); return; }
-  rmShown = true;
+  if(busy || mode!=="db"){ if(tries<200) setTimeout(()=>maybeRemind(tries+1), 1500); else rmWaiting = false; return; }
+  if(!debt.length){ if(tries<15) setTimeout(()=>maybeRemind(tries+1), 1500); else rmWaiting = false; return; }
+  rmShown = Date.now(); rmWaiting = false;
   const now = new Date(), DAYMS = 864e5;
   const toNY = Math.ceil((new Date(now.getFullYear()+1,0,1) - sod(now.getTime()))/DAYMS);
   const toME = Math.ceil((new Date(now.getFullYear(),now.getMonth()+1,1) - sod(now.getTime()))/DAYMS);
@@ -2926,9 +2927,9 @@ async function checkUpdate(){
 }
 setInterval(()=>{ if(pendingV && !isBusy()) doUpdate(pendingV); }, 15000);
 setInterval(checkUpdate, 2*60*1000); checkUpdate();
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ checkUpdate(); setTimeout(()=>maybeRemind(), 1200); } });
 function maybeTour(){ if(!LS.get("tourDone", false) && me && !isAdmin()){ tourI = 0; showTour(); } else maybeWho(); }
-function maybeWho(){ if(me && !LS.get("who","") && !LS.get("whoAsked", false)){ LS.set("whoAsked", true); whoSheet(); } else setTimeout(maybeRemind, 600); }
+function maybeWho(){ if(me && !LS.get("who","") && !LS.get("whoAsked", false)){ LS.set("whoAsked", true); whoSheet(); } setTimeout(maybeRemind, 600); }
 function whoSheet(){
   openSheet(`${shead(t("whoTitle"))}<p class="hint" style="line-height:1.5">${t("whoSub")}</p>
     <form id="f-who"><div class="field"><input id="who-name" value="${esc(LS.get("who",""))}" placeholder="${t("whoPh")}" autocomplete="given-name" maxlength="24"></div>
