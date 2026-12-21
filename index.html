@@ -946,7 +946,7 @@ button.pw-cta{width:100%;border:0;text-align:left;font:inherit}
 @keyframes nybob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 .ny-txt{font:700 15px/1.2 "Unbounded","Golos Text",sans-serif;background:linear-gradient(90deg,#FFF3C4,#FFD166,#FFFFFF,#FFD166,#FFF3C4);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nygold 4s linear infinite}
 .hero .ny-banner .ny-txt b{font:inherit;font-weight:800;display:inline;margin:0;letter-spacing:0}
-.ny-txt{white-space:nowrap}
+.ny-txt{white-space:normal}
 @keyframes nygold{0%{background-position:0 0}100%{background-position:200% 0}}
 .ny-spark{animation:nytw 1.6s ease-in-out infinite}
 @keyframes nytw{0%,100%{opacity:1;transform:scale(1) rotate(0)}50%{opacity:.4;transform:scale(.75) rotate(20deg)}}
@@ -2060,7 +2060,9 @@ function viewHome(){
   const nyOn = (()=>{ const d = new Date(), m = d.getMonth(), dd = d.getDate(); return (m===11 && dd>=15) || (m===0 && dd<=10); })();
   const nyYear = (()=>{ const d = new Date(); return d.getMonth()===11 ? d.getFullYear()+1 : d.getFullYear(); })();
   const nyFx = nyOn ? `<div class="ny-snow" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${-(i*1.7)%9}s;animation-duration:${7+(i*13)%6}s;font-size:${8+(i*7)%9}px">${i%3?"✦":"❄"}</i>`).join("")}</div><div class="ny-garland" aria-hidden="true">${Array.from({length:16},(_,i)=>`<b style="--c:${["#FF4D6D","#FFD166","#06D6A0","#4CC9F0"][i%4]};animation-delay:${(i%4)*.35}s"></b>`).join("")}</div>` : "";
-  const nyBanner = nyOn ? `<div class="ny-banner"><span class="ny-tree">🎄</span><span class="ny-txt">${t("nyWish")} <b>${nyYear}</b></span><span class="ny-spark" aria-hidden="true">✨</span></div>` : "";
+  const nyName = (()=>{ const sh = S.shop||{}; let n = String(sh.firstName||"").trim() || String(LS.get("who","")||"").trim(); n = n.split(/\s+/)[0]||""; return n ? n.charAt(0).toUpperCase()+n.slice(1).toLowerCase() : ""; })();
+  const nyWishTxt = nyName ? t("nyWish").replace(/!$/, ", "+nyName+"!") : t("nyWish");
+  const nyBanner = nyOn ? `<div class="ny-banner"><span class="ny-tree">🎄</span><span class="ny-txt">${esc(nyWishTxt)} <b>${nyYear}</b></span><span class="ny-spark" aria-hidden="true">✨</span></div>` : "";
   return `
   <section class="hero${nyOn?" ny":""}">${nyFx}
     <div class="hero-top">
