@@ -2288,6 +2288,8 @@ function viewHistory(){
     }) : `<div class="empty">${t("noHistory")}</div>`}`;
 }
 
+/* 🎱 Бильярд бўлими (bilyard.html): админ танлаган мижозларга очилади (accounts/{рақам}.bil) */
+const BIL_T = { uz:{name:"Бильярд", sub:"Столлар, ишчилар, смена, фойда", on:"🎱 Бильярд: ёқилган", off:"🎱 Бильярдни ёқиш", d1:"Бильярд бўлими ёқилди", d0:"Бильярд бўлими ўчирилди"}, tj:{name:"Билярд", sub:"Мизҳо, коргарон, смена, фоида", on:"🎱 Билярд: фаъол", off:"🎱 Фаъол кардани билярд", d1:"Бахши билярд фаъол шуд", d0:"Бахши билярд хомӯш шуд"}, ru:{name:"Бильярд", sub:"Столы, работники, смены, прибыль", on:"🎱 Бильярд: включён", off:"🎱 Включить бильярд", d1:"Раздел «Бильярд» включён", d0:"Раздел «Бильярд» выключен"} };
 function viewProfile(){
   const sh = S.shop||{};
   const it = (act, icon, label, small) => `<button class="item" data-sub="${act}"><span class="ii">${I[icon]}</span><span>${label}${small?`<small>${esc(small)}</small>`:""}</span>${I.chev}</button>`;
@@ -2303,6 +2305,7 @@ function viewProfile(){
     <button class="item" data-sub="products"><span class="ii">📦</span><span>${t("products")}<small>${S.products.length} · ${t("productsSub")}</small></span>${I.chev}</button><div class="sep"></div>
     ${it("ident","shield",t("ownerName"), ver ? sh.firstName+" "+sh.lastName : t("whoNone"))}
     ${dl?`<div class="sep"></div><button class="item" data-act="report"><span class="ii">${I.doc}</span><span>${t("report")}<small>${t("reportSub")}</small></span>${I.chev}</button>`:""}</div>
+  ${isAdmin() || (acc && acc.bil===true) ? `<div class="group"><a class="item" href="bilyard.html?a=1" style="text-decoration:none;color:inherit"><span class="ii" style="background:var(--acc-soft);color:var(--acc)">🎱</span><span>${BIL_T[lang].name}<small>${BIL_T[lang].sub}</small></span>${I.chev}</a></div>` : ""}
   ${(()=>{ if(isAdmin()) return `<div class="group"><button class="item" data-sub="admin"><span class="ii" style="background:var(--warn);color:#1a1a1a">${I.shield}</span><span>${t("admin")}<small>${t("admSub")}</small></span>${I.chev}</button><button class="item" data-sub="parts"><span class="ii" style="background:var(--acc-soft);color:var(--acc)">🔧</span><span>${t("rp")}<small>${t("rpSub")}</small></span>${I.chev}</button></div>`;
     if(PLAY) return ""; const si = subInfo(acc); return `<div class="group"><button class="item" data-sub="plans"><span class="ii" style="background:var(--acc-soft);color:var(--acc)">${I.star}</span><span>${t("subTitle")} · ${t("fromP").replace("{p}", fmtP(planPerMo(PLANS[3]))).replace(" с.", " "+payCurS())}<small>${si.state==="paid"?t("paidTill").replace("{d}", fmtDate(si.until)):si.state==="trial"?t("trialLeft").replace("{n}", si.daysLeft):t("expiredT")}</small></span>${I.chev}</button></div>`; })()}
   <div class="group"><button class="item" data-sub="homebudget"><span class="ii" style="background:var(--acc-soft);color:var(--acc)">${I.house}</span><span>${t("hb")}<small>${money(hbBal())} · 💵 ${hbMoney("cash")} · 💳 ${hbMoney("card")}</small></span>${I.chev}</button></div>
@@ -2452,7 +2455,7 @@ const SUBS = {
       ${adminList===null?`<div class="empty">…</div>`: list.length? list.map(a=>`<div class="admrow">
         <div class="admh"><span><b>${esc(a.shop||"—")}</b><small class="num">${(ccOf(a.id)||{f:"🌍"}).f} ${esc(fmtIntl(a.id))} · ${t("admJoined")}: ${a.info.created?fmtDate(a.info.created):"—"}${a.ref?` · 👥 ${t("refBy")} ${esc(fmtIntl(a.ref))}${a.refPaid?" ✓":""}`:""}</small></span><span class="admst ${a.info.state}">${lbl(a.info.state)}</span></div>
         <div class="admu">${a.info.ok ? (a.info.state==="paid"? t("paidTill").replace("{d}", fmtDate(a.info.until)) : t("trialLeft").replace("{n}", a.info.daysLeft)) : t("expiredT")}</div>
-        <div class="admb">${PLANS.map(pl=>`<button data-adm="${pl.m}:${esc(a.id)}" class="${pl.m===1?"acc":""}">${t(pl.k)}</button>`).join("")}<button data-adm="off:${esc(a.id)}" class="off">${t("admOff")}</button><button data-admpw="${esc(a.id)}" class="pw">${admPwPending===a.id?t("admPwAsk"):t("admPw")}</button><a href="https://wa.me/${esc(a.id)}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}</a></div>
+        <div class="admb">${PLANS.map(pl=>`<button data-adm="${pl.m}:${esc(a.id)}" class="${pl.m===1?"acc":""}">${t(pl.k)}</button>`).join("")}<button data-adm="off:${esc(a.id)}" class="off">${t("admOff")}</button><button data-admpw="${esc(a.id)}" class="pw">${admPwPending===a.id?t("admPwAsk"):t("admPw")}</button><a href="https://wa.me/${esc(a.id)}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}</a><button style="grid-column:1/-1${a.bil===true?";background:var(--acc-soft);color:var(--acc)":""}" data-admbil="${esc(a.id)}" aria-pressed="${a.bil===true}">${BIL_T[lang][a.bil===true?"on":"off"]}</button></div>
       </div>`).join("") : `<div class="empty">${t("noResults")}</div>`}` };
   },
   parts(){
@@ -3872,6 +3875,7 @@ document.addEventListener("click", async e => {
     }catch(_){ toast(t("failed")); } return; }
   if(d.act==="saveinfo"){ const o = {}; COUNTRIES.forEach(c=>{ const el = $("#pi-"+c.id); if(el) o[c.id] = el.value.trim(); });
     try{ await fsdb.doc("payinfo/main").set(o); toast(t("infoSaved")); }catch(_){ toast(t("failed")); } return; }
+  if(d.admbil){ const ph = d.admbil, on = !((adminList||[]).find(x=>x.id===ph)||{}).bil; try{ await fsdb.doc("accounts/"+ph).update({bil:on}); toast(BIL_T[lang][on?"d1":"d0"]); }catch(_){ toast(t("failed")); } return; }
   if(d.admpw){ const ph = d.admpw;
     if(admPwPending!==ph){ admPwPending = ph; renderSubForce(); setTimeout(()=>{ if(admPwPending===ph){ admPwPending=null; renderSubForce(); } }, 5000); return; }
     admPwPending = null;
